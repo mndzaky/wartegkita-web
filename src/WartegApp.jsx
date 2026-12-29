@@ -351,3 +351,537 @@ export default function WartegApp() {
                 onChange={(e) => setLoginUsername(e.target.value)}
                 placeholder="Contoh: adminpusat"
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
+              <input
+                type="password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="Masukkan password"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                required
+              />
+            </div>
+            {loginError && <p className="text-sm text-red-600 font-medium">{loginError}</p>}
+            <button
+              type="submit"
+              className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition shadow-sm"
+            >
+              Masuk
+            </button>
+          </form>
+
+          <div className="mt-6 pt-5 border-t border-slate-100 text-xs text-slate-500 space-y-1">
+            <p className="font-semibold text-slate-700 mb-1">Akun Default (Awal):</p>
+            <p>• Admin: <b>adminpusat</b> / <b>12345</b></p>
+            <p>• Rekan: <b>hendra</b> / <b>123</b></p>
+            <p>• Warteg: <b>baharijaya</b> / <b>123</b></p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const navItems = [
+    ...(currentUser.role !== 'warteg'
+      ? [{ id: 'dashboard', label: 'Ringkasan', icon: TrendingUp }]
+      : []),
+    ...(currentUser.role === 'warteg'
+      ? [{ id: 'input_harian', label: 'Input Harian', icon: Wallet }]
+      : []),
+    { id: 'laporan_harian', label: 'Laporan Harian', icon: FileText },
+    { id: 'biaya_op', label: 'Biaya Operasional', icon: Receipt },
+    { id: 'masalah', label: 'Laporan Masalah', icon: AlertTriangle },
+    ...(currentUser.role === 'admin'
+      ? [{ id: 'akun', label: 'Kelola Akun', icon: Users }]
+      : []),
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      <header className="bg-emerald-700 text-white px-4 py-3 shadow-md sticky top-0 z-20">
+        <div className="max-w-6xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <Store size={24} />
+            <div>
+              <h1 className="font-bold text-lg leading-tight">WartegKita</h1>
+              <p className="text-xs text-emerald-100">
+                {currentUser.name} ({currentUser.role.toUpperCase()})
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-1.5 bg-emerald-800 hover:bg-emerald-900 px-3 py-1.5 rounded-lg text-sm transition"
+          >
+            <LogOut size={16} /> Keluar
+          </button>
+        </div>
+      </header>
+
+      <nav className="bg-white border-b border-slate-200 overflow-x-auto">
+        <div className="max-w-6xl mx-auto flex px-2">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition ${
+                  active
+                    ? 'border-emerald-600 text-emerald-700'
+                    : 'border-transparent text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                <Icon size={16} /> {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <main className="max-w-6xl w-full mx-auto p-4 flex-1 space-y-6">
+        {activeTab === 'dashboard' && currentUser.role !== 'warteg' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-bold text-slate-800">Ringkasan Keuangan</h2>
+              <div className="flex bg-white border border-slate-200 rounded-lg p-1 text-sm">
+                {['minggu', 'bulan', 'tahun'].map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => setPeriodFilter(p)}
+                    className={`px-3 py-1 rounded-md capitalize font-medium transition ${
+                      periodFilter === p ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <p className="text-xs text-slate-500">Pendapatan Kotor</p>
+                <p className="text-xl font-bold text-emerald-700 mt-1">{formatRp(summaryByPeriod.totalKotor)}</p>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <p className="text-xs text-slate-500">Total Modal + Bensin + Lainnya</p>
+                <p className="text-xl font-bold text-amber-600 mt-1">
+                  {formatRp(summaryByPeriod.totalModal + summaryByPeriod.totalBensin + summaryByPeriod.totalLain)}
+                </p>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <p className="text-xs text-slate-500">Biaya Operasional (Listrik/Sewa)</p>
+                <p className="text-xl font-bold text-rose-600 mt-1">{formatRp(summaryByPeriod.totalOp)}</p>
+              </div>
+              <div className="bg-emerald-600 text-white p-4 rounded-xl shadow-sm col-span-2 md:col-span-3">
+                <p className="text-xs text-emerald-100">Estimasi Pendapatan Bersih ({periodFilter})</p>
+                <p className="text-2xl font-bold mt-1">{formatRp(summaryByPeriod.totalBersih)}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'input_harian' && currentUser.role === 'warteg' && (
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm max-w-xl">
+            <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+              <Calendar size={20} className="text-emerald-600" /> Input Laporan Harian
+            </h2>
+            <form onSubmit={handleSaveDaily} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Tanggal</label>
+                <input
+                  type="date"
+                  value={dDate}
+                  onChange={(e) => setDDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl"
+                  required
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Pendapatan Kotor (Rp)</label>
+                  <input
+                    type="number"
+                    value={dKotor}
+                    onChange={(e) => setDKotor(e.target.value)}
+                    placeholder="Contoh: 2500000"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Modal Hari Ini (Rp)</label>
+                  <input
+                    type="number"
+                    value={dModal}
+                    onChange={(e) => setDModal(e.target.value)}
+                    placeholder="Contoh: 1200000"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Uang Bensin (Rp)</label>
+                  <input
+                    type="number"
+                    value={dBensin}
+                    onChange={(e) => setDBensin(e.target.value)}
+                    placeholder="Contoh: 50000"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Pengeluaran Lain-lain (Rp)</label>
+                  <input
+                    type="number"
+                    value={dLain}
+                    onChange={(e) => setDLain(e.target.value)}
+                    placeholder="Contoh: 40000"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Catatan Pengeluaran Lain-lain</label>
+                <input
+                  type="text"
+                  value={dCatatanLain}
+                  onChange={(e) => setDCatatanLain(e.target.value)}
+                  placeholder="Contoh: Beli gas 3kg 2 tabung"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl"
+                />
+              </div>
+              <div className="p-3 bg-emerald-50 rounded-xl text-sm flex justify-between items-center">
+                <span className="text-emerald-800 font-medium">Estimasi Bersih Harian:</span>
+                <span className="font-bold text-emerald-700">
+                  {formatRp((Number(dKotor) || 0) - (Number(dModal) || 0) - (Number(dBensin) || 0) - (Number(dLain) || 0))}
+                </span>
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl flex items-center justify-center gap-2"
+              >
+                <CheckCircle2 size={18} /> Simpan Laporan Harian
+              </button>
+            </form>
+          </div>
+        )}
+
+        {activeTab === 'laporan_harian' && (
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-4 border-b border-slate-200">
+              <h2 className="text-lg font-bold text-slate-800">Riwayat Laporan Harian</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-slate-50 text-slate-600 font-semibold border-b">
+                  <tr>
+                    <th className="p-3">Tanggal</th>
+                    <th className="p-3">Warteg</th>
+                    <th className="p-3">Kotor</th>
+                    <th className="p-3">Modal</th>
+                    <th className="p-3">Bensin</th>
+                    <th className="p-3">Lain-lain</th>
+                    <th className="p-3">Catatan</th>
+                    <th className="p-3">Bersih</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredDaily.map((r) => (
+                    <tr key={r.id} className="hover:bg-slate-50">
+                      <td className="p-3 whitespace-nowrap">{r.date}</td>
+                      <td className="p-3 font-medium">{r.wartegName}</td>
+                      <td className="p-3 text-emerald-700">{formatRp(r.pendapatanKotor)}</td>
+                      <td className="p-3">{formatRp(r.modal)}</td>
+                      <td className="p-3">{formatRp(r.bensin)}</td>
+                      <td className="p-3 text-amber-600">{formatRp(r.pengeluaranLain)}</td>
+                      <td className="p-3 text-slate-500 text-xs">{r.catatanLain || '-'}</td>
+                      <td className="p-3 font-bold text-emerald-700">{formatRp(r.pendapatanBersih)}</td>
+                    </tr>
+                  ))}
+                  {filteredDaily.length === 0 && (
+                    <tr><td colSpan="8" className="p-6 text-center text-slate-400">Belum ada laporan harian.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'biaya_op' && (
+          <div className="space-y-6">
+            {currentUser.role === 'admin' && (
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm max-w-xl">
+                <h2 className="text-base font-bold text-slate-800 mb-3">Input Biaya Operasional (Admin)</h2>
+                <form onSubmit={handleSaveOp} className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <select
+                      value={opWarteg}
+                      onChange={(e) => setOpWarteg(e.target.value)}
+                      className="px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                      required
+                    >
+                      <option value="">Pilih Cabang Warteg</option>
+                      {allowedWartegs.map((w) => (
+                        <option key={w.username} value={w.username}>{w.name}</option>
+                      ))}
+                    </select>
+                    <input
+                      type="date"
+                      value={opDate}
+                      onChange={(e) => setOpDate(e.target.value)}
+                      className="px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                      required
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <select
+                      value={opCategory}
+                      onChange={(e) => setOpCategory(e.target.value)}
+                      className="px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                    >
+                      <option>Listrik</option>
+                      <option>Sewa Tempat</option>
+                      <option>Biaya Tak Terduga</option>
+                    </select>
+                    <input
+                      type="number"
+                      value={opAmount}
+                      onChange={(e) => setOpAmount(e.target.value)}
+                      placeholder="Nominal (Rp)"
+                      className="px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                      required
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={opNote}
+                    onChange={(e) => setOpNote(e.target.value)}
+                    placeholder="Keterangan singkat..."
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                  />
+                  <button type="submit" className="w-full py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-sm">
+                    Simpan Biaya Operasional
+                  </button>
+                </form>
+              </div>
+            )}
+
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-4 border-b border-slate-200">
+                <h2 className="text-lg font-bold text-slate-800">Daftar Biaya Operasional</h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-slate-50 text-slate-600 font-semibold border-b">
+                    <tr>
+                      <th className="p-3">Tanggal</th>
+                      <th className="p-3">Warteg</th>
+                      <th className="p-3">Kategori</th>
+                      <th className="p-3">Nominal</th>
+                      <th className="p-3">Keterangan</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredOp.map((e) => (
+                      <tr key={e.id}>
+                        <td className="p-3">{e.date}</td>
+                        <td className="p-3 font-medium">{e.wartegName}</td>
+                        <td className="p-3">{e.category}</td>
+                        <td className="p-3 font-bold text-rose-600">{formatRp(e.amount)}</td>
+                        <td className="p-3 text-slate-500">{e.note || '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'masalah' && (
+          <div className="space-y-6">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm max-w-xl">
+              <h2 className="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <Camera size={18} className="text-amber-600" /> Laporkan Kerusakan / Masalah
+              </h2>
+              <form onSubmit={handleSaveIssue} className="space-y-3">
+                {currentUser.role !== 'warteg' && (
+                  <select
+                    value={issueWarteg}
+                    onChange={(e) => setIssueWarteg(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                    required
+                  >
+                    <option value="">Pilih Cabang Warteg</option>
+                    {allowedWartegs.map((w) => (
+                      <option key={w.username} value={w.username}>{w.name}</option>
+                    ))}
+                  </select>
+                )}
+                <input
+                  type="text"
+                  value={issueTitle}
+                  onChange={(e) => setIssueTitle(e.target.value)}
+                  placeholder="Judul masalah (misal: Kompor gas bocor)"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                  required
+                />
+                <textarea
+                  value={issueDesc}
+                  onChange={(e) => setIssueDesc(e.target.value)}
+                  placeholder="Detail kerusakan..."
+                  rows="2"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                />
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoChange}
+                  className="text-sm text-slate-600"
+                />
+                {issuePhoto && <img src={issuePhoto} alt="Preview" className="w-40 h-28 object-cover rounded-lg border" />}
+                <button type="submit" className="w-full py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl text-sm">
+                  Kirim Laporan Masalah
+                </button>
+              </form>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredIssues.map((i) => (
+                <div key={i.id} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <p className="font-bold text-slate-800">{i.title}</p>
+                      <p className="text-xs text-slate-500">{i.wartegName} • oleh {i.reportedBy}</p>
+                    </div>
+                  </div>
+                  <p className="text-sm text-slate-600">{i.description}</p>
+                  {i.photoBase64 && (
+                    <img src={i.photoBase64} alt={i.title} className="w-full h-48 object-cover rounded-xl border" />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'akun' && currentUser.role === 'admin' && (
+          <div className="space-y-6">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm max-w-xl">
+              <h2 className="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <Plus size={18} className="text-emerald-600" /> Buat Akun Rekan / Warteg Baru
+              </h2>
+              <form onSubmit={handleAddUser} className="space-y-3">
+                <select
+                  value={newRole}
+                  onChange={(e) => setNewRole(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                >
+                  <option value="warteg">Akun Warteg (Karyawan)</option>
+                  <option value="rekan">Akun Rekan Bisnis</option>
+                </select>
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    value={newUsername}
+                    onChange={(e) => setNewUsername(e.target.value)}
+                    placeholder="Username (tanpa spasi)"
+                    className="px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                    required
+                  />
+                  <input
+                    type="text"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Password"
+                    className="px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                    required
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder={newRole === 'warteg' ? 'Nama Cabang Warteg' : 'Nama Lengkap Rekan'}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                  required
+                />
+                <input
+                  type="text"
+                  value={newPhone}
+                  onChange={(e) => setNewPhone(e.target.value)}
+                  placeholder="Nomor Telepon"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                />
+                {newRole === 'warteg' && (
+                  <select
+                    value={newRekan}
+                    onChange={(e) => setNewRekan(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                  >
+                    <option value="">Pilih Rekan Bisnis (Opsional)</option>
+                    {users.filter((u) => u.role === 'rekan').map((r) => (
+                      <option key={r.username} value={r.username}>{r.name} ({r.username})</option>
+                    ))}
+                  </select>
+                )}
+                <button type="submit" className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm">
+                  Buat Akun
+                </button>
+              </form>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-4 border-b border-slate-200">
+                <h2 className="text-lg font-bold text-slate-800">Daftar Semua Akun</h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-slate-50 text-slate-600 font-semibold border-b">
+                    <tr>
+                      <th className="p-3">Username</th>
+                      <th className="p-3">Role</th>
+                      <th className="p-3">Nama</th>
+                      <th className="p-3">Telepon</th>
+                      <th className="p-3">Rekan</th>
+                      <th className="p-3">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {users.map((u) => (
+                      <tr key={u.username}>
+                        <td className="p-3 font-mono font-medium">{u.username}</td>
+                        <td className="p-3 uppercase text-xs font-bold">{u.role}</td>
+                        <td className="p-3">{u.name}</td>
+                        <td className="p-3">{u.phone || '-'}</td>
+                        <td className="p-3">{u.rekanUsername || '-'}</td>
+                        <td className="p-3">
+                          {u.username !== 'adminpusat' && (
+                            <button
+                              onClick={() => handleDeleteUser(u.username)}
+                              className="text-red-500 hover:text-red-700"
+                              title="Hapus akun"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
